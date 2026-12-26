@@ -652,6 +652,12 @@
                 transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.2s ease;
             }
 
+            .btn-action:disabled {
+                opacity: 0.65;
+                cursor: wait;
+                transform: none;
+            }
+
             .btn-action i {
                 font-size: 20px;
             }
@@ -670,12 +676,12 @@
                 pointer-events: none;
             }
 
-            .btn-action:hover {
+            .btn-action:hover:not(:disabled) {
                 transform: translateY(-2px);
                 filter: brightness(1.06);
             }
 
-            .btn-action:active {
+            .btn-action:active:not(:disabled) {
                 transform: scale(0.98);
             }
 
@@ -962,6 +968,7 @@
             }
 
             @media (prefers-reduced-motion: reduce) {
+
                 .ios-modal,
                 .ios-modal::backdrop {
                     transition-duration: 0.1s;
@@ -1325,7 +1332,7 @@
                     animation: shimmer-text 4.5s linear infinite;
                 }
 
-                .btn-action:hover::after {
+                .btn-action:hover:not(:disabled)::after {
                     animation: sheen-sweep 0.75s ease forwards;
                 }
 
@@ -1411,13 +1418,14 @@
             <div class="ios-modal-icon" aria-hidden="true">
                 <i class="ri-apple-fill"></i>
             </div>
-            <h1 id="ios-modal-title" class="ios-modal-title">Chỉ hỗ trợ iPhone &amp; iPad</h1>
+            <h2 id="ios-modal-title" class="ios-modal-title">Chỉ hỗ trợ iPhone &amp; iPad</h2>
             <p class="ios-modal-desc">
                 File cấu hình DNS này chỉ hoạt động trên hệ điều hành <strong>iOS / iPadOS</strong>.
             </p>
             <div class="ios-modal-tip">
                 <i class="ri-safari-fill"></i>
-                <span>Bạn đang dùng máy tính hoặc thiết bị khác. Vui lòng mở trang này bằng <strong>Safari trên iPhone/iPad</strong> để tải và cài đặt chứng chỉ nhé!</span>
+                <span>Bạn đang dùng máy tính hoặc thiết bị khác. Vui lòng mở trang này bằng <strong>Safari trên
+                        iPhone/iPad</strong> để tải và cài đặt chứng chỉ nhé!</span>
             </div>
             <div class="ios-modal-actions">
                 <button type="button" class="btn-action btn-ghost" onclick="copyCurrentPageUrl(event)">
@@ -1489,28 +1497,28 @@
                     </div>
                     <p class="step-note">
                         <i class="ri-information-line"></i>
-                        <span>Nhấn nút bên dưới để tự động mở <strong>Shadowrocket</strong> và nạp cấu hình nền. Sau khi
-                            tải xong, nhớ bật <strong>HTTPS Decryption</strong> và tạo chứng chỉ trong app nhé.</span>
+                        <span id="status-conf" role="status" aria-live="polite">Cấu hình mẫu dùng DIRECT cho mọi kết
+                            nối. Việc nhập dữ liệu nhúng đang được thử nghiệm.</span>
                     </p>
-                    <button type="button" class="btn-action btn-gold"
-                        onclick="openShadowrocket('conf', 'Config', event)">
+                    <button type="button" class="btn-action btn-gold" id="install-conf" disabled
+                        aria-describedby="status-conf">
                         <i class="ri-download-cloud-2-fill"></i> Tải Config vào App
                     </button>
                 </div>
 
-                <!-- 2. Module Locket Gold -->
+                <!-- 2. Module Shadowrocket -->
                 <div class="step-item">
                     <div class="step-label">
                         <span class="step-num">02</span>
-                        <span>Module Locket Gold</span>
+                        <span>Module Shadowrocket</span>
                     </div>
                     <p class="step-note">
                         <i class="ri-flashlight-line"></i>
-                        <span>Nhấn nút bên dưới để tự động chuyển sang <strong>Shadowrocket</strong> và cài đặt ngay
-                            <strong>Module Locket Gold</strong> chỉ với một chạm.</span>
+                        <span id="status-module" role="status" aria-live="polite">Module mẫu chỉ dùng DIRECT cho
+                            example.com. Sau khi mở ứng dụng, hãy kiểm tra danh sách module.</span>
                     </p>
-                    <button type="button" class="btn-action btn-emerald"
-                        onclick="openShadowrocket('module', 'Module', event)">
+                    <button type="button" class="btn-action btn-emerald" id="install-module" disabled
+                        aria-describedby="status-module">
                         <i class="ri-add-box-fill"></i> Cài Module vào App
                     </button>
                 </div>
@@ -1670,29 +1678,65 @@
             }
         }
 
-        /* ========== CORE ACTIONS ========== */
-        const RESOURCE_LINKS = {
-            conf: 'https://raw.githubusercontent.com/longrcb05/Module_IOS/refs/heads/main/Locket_longrcb05.conf',
-            module: 'https://raw.githubusercontent.com/longrcb05/Module_IOS/refs/heads/main/modules/Locket_longrcb05.sgmodule'
+        /* ========== CORE ACTIONS (MỤC 01 & 02) ========== */
+        const samples = {
+            conf: [
+                'Demo.conf',
+                '[General]\n\n[Rule]\nFINAL,DIRECT\n'
+            ],
+            module: [
+                'Demo.sgmodule',
+                '#!name=Demo Direct\n#!desc=Direct connection for example.com\n\n[Rule]\nDOMAIN,example.com,DIRECT\n'
+            ]
         };
 
-        function openShadowrocket(resourceKey, typeName, event) {
-            const btn = event?.currentTarget;
-            if (btn) createRipple(btn, event);
-            if (event) spawnSparkleBurst(event.clientX, event.clientY);
+        for (const [key, [name, text]] of Object.entries(samples)) {
+            const button = document.getElementById('install-' + key);
+            const status = document.getElementById('status-' + key);
+            const data = 'data:text/plain;base64,' + btoa(text);
+            const target = key === 'conf'
+                ? 'shadowrocket://config/add/' + data
+                : 'shadowrocket://install?module=' + encodeURIComponent(data);
+            let timer;
 
-            const url = RESOURCE_LINKS[resourceKey];
-            if (!url) return;
+            function note(msg) {
+                status.textContent = msg;
+            }
 
-            showToast(`Đang mở Shadowrocket để cài ${typeName}🚀`, 'info');
+            function finish(msg) {
+                clearTimeout(timer);
+                button.disabled = false;
+                note(msg);
+            }
 
-            const deepLink = resourceKey === 'conf'
-                ? `shadowrocket://config/add/${url}`
-                : `shadowrocket://install?module=${url}`;
+            function leaving() {
+                if (button.disabled) {
+                    finish('Hãy kiểm tra ' + name + ' trong Shadowrocket. Ứng dụng có thể không hỗ trợ nhập dữ liệu nhúng.');
+                }
+            }
 
-            setTimeout(() => {
-                window.location.href = deepLink;
-            }, 300);
+            button.onclick = (event) => {
+                if (button.disabled) return;
+                createRipple(button, event);
+                spawnSparkleBurst(event.clientX, event.clientY);
+                button.disabled = true;
+                note('Đang yêu cầu mở Shadowrocket…');
+                showToast('Đang mở Shadowrocket để nhập ' + name + '…', 'info');
+                timer = setTimeout(() => {
+                    finish('Chưa xác nhận được việc mở ứng dụng. Hãy thử lại bằng Safari trên iPhone có cài Shadowrocket.');
+                }, 5000);
+                try {
+                    location.assign(target);
+                } catch {
+                    finish('Trình duyệt không mở được Shadowrocket.');
+                }
+            };
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) leaving();
+            });
+            window.addEventListener('pagehide', leaving);
+            button.disabled = false;
         }
 
         /* ========== CUSTOM iOS-ONLY MODAL DIALOG ========== */
