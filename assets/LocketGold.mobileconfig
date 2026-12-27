@@ -6,7 +6,7 @@
     <string>Locket Gold 💛</string>
 
     <key>PayloadDescription</key>
-    <string>Hồ sơ cầu hình VIP chặn thu hồi Locket Gold vĩnh viễn.&#10;@longrcb05</string>
+    <string>Hồ sơ cấu hình VIP chặn thu hồi Locket Gold vĩnh viễn.&#10;@longrcb05</string>
 
     <key>PayloadIdentifier</key>
     <string>com.longrcb05.locketgold.profile</string>
@@ -24,7 +24,7 @@
     <integer>1</integer>
 
     <key>PayloadOrganization</key>
-    <string>Đinh Duy Vinh</string>
+    <string>Nguyễn Nhật Long</string>
 
     <key>PayloadContent</key>
     <array>
@@ -50,7 +50,7 @@
             <string>com.apple.dnsSettings.managed</string>
 
             <key>PayloadIdentifier</key>
-            <string>com.duyvinh09.locketgold.dns</string>
+            <string>com.longrcb05.locketgold.dns</string>
 
             <key>PayloadUUID</key>
             <string>6E7D9C2A-5B41-4F83-9A62-D1E0B7C845AF</string>
